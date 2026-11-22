@@ -359,9 +359,10 @@ namespace XiuZhenJie
 
 		public string GetHintMsgByCode(int code)
 		{
-			// These cultivation replies are newer than the bundled message table.
+			// These replies are missing from the bundled message table.
 			switch (code)
 			{
+			case 3002: return "角色名已被使用，请换一个名字再试。";
 			case 4985: return CultivationRouteSheet.BreakthroughTrainingNote();
 			case 4984: return "本层冲关的寿元不足，可先服用本境寿元丹。";
 			case 4961: return "此功法需要对应的五行灵根。";
