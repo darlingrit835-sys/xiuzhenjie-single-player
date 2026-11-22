@@ -1,10 +1,12 @@
 package main
 
 import (
+	"context"
 	"fmt"
 	"net/http"
 	"os"
 	"path/filepath"
+	"strconv"
 	"strings"
 	"time"
 )
@@ -12,10 +14,15 @@ import (
 const hotUpdateAndroidPath = "/_xzj/hot/android/"
 const fullHotUpdateAndroidPath = hotUpdateAndroidPath + "full/"
 
+// ReleaseRuntime downloads one object at a time in ranges of at most 8 MiB.
+const hotUpdateChunkBytes = 8 << 20
+
 type hotUpdateChannel struct {
-	dir   string
-	slots chan struct{}
-	full  bool
+	dir        string
+	slots      chan struct{}
+	chunkSlots chan struct{}
+	chunkQueue chan struct{}
+	full       bool
 }
 
 func newHotUpdateChannel(dir string) (*hotUpdateChannel, error) {
@@ -39,6 +46,8 @@ func newFullHotUpdateChannel(dir string) (*hotUpdateChannel, error) {
 	}
 	channel.full = true
 	channel.slots = make(chan struct{}, 2)
+	channel.chunkSlots = make(chan struct{}, 8)
+	channel.chunkQueue = make(chan struct{}, 16)
 	return channel, nil
 }
 
@@ -62,7 +71,7 @@ func (s *hotUpdateChannel) serve(w http.ResponseWriter, r *http.Request) bool {
 	}
 	var name, contentType string
 	var maxSize int64
-	var payload bool
+	var payload, chunk bool
 	switch path {
 	case "manifest.json":
 		name, contentType, maxSize = "manifest.json", "application/json; charset=utf-8", 16<<10
@@ -82,6 +91,7 @@ func (s *hotUpdateChannel) serve(w http.ResponseWriter, r *http.Request) bool {
 		}
 		if digest, found := strings.CutPrefix(path, "objects/"); found && validReleaseDigest(digest) {
 			name, contentType = filepath.Join("objects", digest), "application/octet-stream"
+			chunk = isHotUpdateChunk(r)
 		} else {
 			directory, found := strings.CutPrefix(path, "releases/")
 			digest, file, ok := strings.Cut(directory, "/")
@@ -99,14 +109,23 @@ func (s *hotUpdateChannel) serve(w http.ResponseWriter, r *http.Request) bool {
 		http.Error(w, "method not allowed", http.StatusMethodNotAllowed)
 		return true
 	}
-	if !s.full || payload {
-		select {
-		case s.slots <- struct{}{}:
-			defer func() { <-s.slots }()
-		default:
+	if r.Method == http.MethodGet && (!s.full || payload) {
+		slots := s.slots
+		var queue chan struct{}
+		if payload {
+			timeout := 6 * time.Minute
+			if chunk {
+				slots, queue = s.chunkSlots, s.chunkQueue
+				timeout = 120 * time.Second // Includes queue time, matching the client request deadline.
+			}
+			_ = http.NewResponseController(w).SetWriteDeadline(time.Now().Add(timeout))
+		}
+		if !takeDownloadSlot(r.Context(), slots, queue, 20*time.Second) {
+			w.Header().Set("Retry-After", "1")
 			http.Error(w, "update channel busy", http.StatusServiceUnavailable)
 			return true
 		}
+		defer func() { <-slots }()
 	}
 	file, err := os.Open(filepath.Join(root, name))
 	if err != nil {
@@ -121,11 +140,58 @@ func (s *hotUpdateChannel) serve(w http.ResponseWriter, r *http.Request) bool {
 	}
 	w.Header().Set("Content-Type", contentType)
 	if payload {
-		_ = http.NewResponseController(w).SetWriteDeadline(time.Now().Add(6 * time.Minute))
 		w.Header().Set("Cache-Control", "public, max-age=31536000, immutable")
 	}
 	http.ServeContent(w, r, filepath.Base(name), status.ModTime(), file)
 	return true
+}
+
+func isHotUpdateChunk(r *http.Request) bool {
+	// ServeContent may send the whole object if an If-Range validator is stale.
+	ranges := r.Header.Values("Range")
+	if len(ranges) != 1 || len(r.Header.Values("If-Range")) != 0 {
+		return false
+	}
+	spec, ok := strings.CutPrefix(ranges[0], "bytes=")
+	if !ok {
+		return false
+	}
+	first, last, ok := strings.Cut(spec, "-")
+	if !ok {
+		return false
+	}
+	start, startErr := strconv.ParseUint(first, 10, 63)
+	end, endErr := strconv.ParseUint(last, 10, 63)
+	return startErr == nil && endErr == nil && end >= start && end-start < hotUpdateChunkBytes
+}
+
+func takeDownloadSlot(ctx context.Context, slots, queue chan struct{}, maxWait time.Duration) bool {
+	if ctx.Err() != nil {
+		return false
+	}
+	select {
+	case slots <- struct{}{}:
+		return true
+	default:
+	}
+	select {
+	case queue <- struct{}{}:
+		defer func() { <-queue }()
+	default:
+		return false
+	}
+	timer := time.NewTimer(maxWait)
+	defer timer.Stop()
+	select {
+	case slots <- struct{}{}:
+		if ctx.Err() == nil {
+			return true
+		}
+		<-slots
+	case <-ctx.Done():
+	case <-timer.C:
+	}
+	return false
 }
 
 func validChannelName(channel string) bool {

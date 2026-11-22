@@ -2,11 +2,14 @@ package main
 
 import (
 	"context"
+	"net/http"
 	"net/http/httptest"
 	"os"
 	"path/filepath"
 	"strings"
+	"sync"
 	"testing"
+	"time"
 )
 
 func TestPublicHotUpdateChannelKeepsAccountAndTunnelsPrivate(t *testing.T) {
@@ -43,6 +46,145 @@ func TestPublicHotUpdateChannelKeepsAccountAndTunnelsPrivate(t *testing.T) {
 		if w.Code != test.code || (test.code == 200 && w.Body.String() != test.body) {
 			t.Errorf("%s %s returned %d %q", test.method, test.url, w.Code, w.Body.String())
 		}
+	}
+}
+
+type pausedHotUpdateDownload struct {
+	*httptest.ResponseRecorder
+	started chan<- int
+	resume  <-chan struct{}
+}
+
+func (w pausedHotUpdateDownload) Write(data []byte) (int, error) {
+	w.started <- w.Code
+	<-w.resume
+	return w.ResponseRecorder.Write(data)
+}
+
+func TestFullHotUpdateRangeDuringArchiveDownloads(t *testing.T) {
+	channel, err := newFullHotUpdateChannel(t.TempDir())
+	if err != nil {
+		t.Fatal(err)
+	}
+	digest := strings.Repeat("ab", 32)
+	archive := "releases/" + digest + "/client-release.zip"
+	object := "objects/" + digest
+	started := make(chan int, 2)
+	resume := make(chan struct{})
+	var downloads sync.WaitGroup
+	defer func() {
+		close(resume)
+		downloads.Wait()
+	}()
+	startBlockedDownload := func(url, span string) {
+		req := httptest.NewRequest("GET", url, nil)
+		if span != "" {
+			req.Header.Set("Range", span)
+		}
+		downloads.Go(func() {
+			channel.serve(pausedHotUpdateDownload{httptest.NewRecorder(), started, resume}, req)
+		})
+	}
+	for _, id := range []string{"36", "38"} {
+		for _, name := range []string{archive, object, "manifest.json", "manifest.sig"} {
+			path := filepath.Join(channel.dir, "channels", id, name)
+			if err := os.MkdirAll(filepath.Dir(path), 0700); err != nil {
+				t.Fatal(err)
+			}
+			if err := os.WriteFile(path, []byte("0123456789"), 0600); err != nil {
+				t.Fatal(err)
+			}
+		}
+		url := fullHotUpdateAndroidPath + "channels/" + id + "/" + archive
+		startBlockedDownload(url, "")
+	}
+	waitStarted := func(want int) {
+		t.Helper()
+		select {
+		case code := <-started:
+			if code != want {
+				t.Fatalf("download returned %d, want %d", code, want)
+			}
+		case <-time.After(3 * time.Second):
+			t.Fatal("download did not start")
+		}
+	}
+	waitStarted(http.StatusOK)
+	waitStarted(http.StatusOK)
+	startBlockedDownload(fullHotUpdateAndroidPath+"channels/36/"+object, "bytes=2-4")
+	waitStarted(http.StatusPartialContent)
+	for _, id := range []string{"36", "38"} {
+		for _, tc := range []struct {
+			method, path, span, ifRange string
+			want                        int
+		}{
+			{"GET", object, "bytes=2-4", "", 206},
+			{"HEAD", archive, "", "", 200},
+			{"GET", "manifest.json", "", "", 200},
+			{"GET", "manifest.sig", "", "", 200},
+			{"GET", archive, "bytes=1-1", "", 503},
+			{"GET", object, "", "", 503},
+			{"GET", object, "bytes=0-8388608", "", 503},
+			{"GET", object, "bytes=0-1,4-5", "", 503},
+			{"GET", object, "bytes=1-", "", 503},
+			{"GET", object, "bytes=-2", "", 503},
+			{"GET", object, "bytes=9-2", "", 503},
+			{"GET", object, "bytes=0-1", `"stale"`, 503},
+		} {
+			url := fullHotUpdateAndroidPath + "channels/" + id + "/" + tc.path
+			req := httptest.NewRequest(tc.method, url, nil)
+			if tc.span != "" {
+				req.Header.Set("Range", tc.span)
+			}
+			if tc.ifRange != "" {
+				req.Header.Set("If-Range", tc.ifRange)
+			}
+			reply := httptest.NewRecorder()
+			if !channel.serve(reply, req) || reply.Code != tc.want {
+				t.Fatalf("%s %s %q: status %d, want %d", tc.method, url, tc.span, reply.Code, tc.want)
+			}
+			switch reply.Code {
+			case http.StatusPartialContent:
+				if reply.Header().Get("Content-Range") != "bytes 2-4/10" || reply.Body.String() != "234" {
+					t.Fatalf("invalid range response: %v %q", reply.Header(), reply.Body.String())
+				}
+			case http.StatusServiceUnavailable:
+				if reply.Header().Get("Retry-After") == "" || reply.Header().Get("Cache-Control") != "no-store" {
+					t.Fatalf("invalid busy response: %v", reply.Header())
+				}
+			}
+		}
+	}
+}
+
+func TestHotUpdateChunkQueue(t *testing.T) {
+	slots, queue := make(chan struct{}, 1), make(chan struct{}, 1)
+	slots <- struct{}{}
+	for _, cancelWaiting := range []bool{true, false} {
+		ctx, cancel := context.WithCancel(context.Background())
+		done := make(chan bool, 1)
+		go func() { done <- takeDownloadSlot(ctx, slots, queue, time.Second) }()
+		deadline := time.Now().Add(time.Second)
+		for len(queue) == 0 && time.Now().Before(deadline) {
+			time.Sleep(time.Millisecond)
+		}
+		if len(queue) != 1 || takeDownloadSlot(context.Background(), slots, queue, time.Second) {
+			cancel()
+			t.Fatal("waiting requests must be bounded")
+		}
+		if cancelWaiting {
+			cancel()
+		} else {
+			<-slots
+		}
+		got := <-done
+		cancel()
+		if got == cancelWaiting || len(queue) != 0 || len(slots) != 1 {
+			t.Fatalf("cancel=%v acquired=%v queued=%d active=%d", cancelWaiting, got, len(queue), len(slots))
+		}
+	}
+	if takeDownloadSlot(context.Background(), slots, queue, 10*time.Millisecond) || len(queue) != 0 {
+		t.Fatal("timed-out request retained a slot")
 	}
 }
 
