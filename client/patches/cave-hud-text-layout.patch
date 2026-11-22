@@ -1,0 +1,572 @@
+diff --git a/Assets/Scripts/Assembly-CSharp/XiuZhenJie/Common/InkInterfaceArt.cs b/Assets/Scripts/Assembly-CSharp/XiuZhenJie/Common/InkInterfaceArt.cs
+index 1a6c208c..4fad081b 100644
+--- a/Assets/Scripts/Assembly-CSharp/XiuZhenJie/Common/InkInterfaceArt.cs
++++ b/Assets/Scripts/Assembly-CSharp/XiuZhenJie/Common/InkInterfaceArt.cs
+@@ -163,6 +163,42 @@ namespace XiuZhenJie
+ 			return sprite;
+ 		}
+ 
++		internal static void CenterSingleLineInput(InputField field)
++		{
++			if (field.lineType != InputField.LineType.SingleLine)
++				return;
++			CenterInputLabel(field.textComponent);
++			CenterInputLabel(field.placeholder as Text);
++		}
++
++		private static void CenterInputLabel(Text label)
++		{
++			if (label == null) return;
++			switch (label.alignment)
++			{
++				case TextAnchor.UpperLeft:
++				case TextAnchor.LowerLeft:
++					label.alignment = TextAnchor.MiddleLeft;
++					break;
++				case TextAnchor.UpperCenter:
++				case TextAnchor.LowerCenter:
++					label.alignment = TextAnchor.MiddleCenter;
++					break;
++				case TextAnchor.UpperRight:
++				case TextAnchor.LowerRight:
++					label.alignment = TextAnchor.MiddleRight;
++					break;
++				default:
++					return;
++			}
++
++			// DefaultControls reserves 13 vertical units, too little space for some CJK fonts.
++			// Keep the authored center and horizontal padding while restoring the full line height.
++			var rect = label.rectTransform;
++			if (rect.anchorMin.y == 0f && rect.anchorMax.y == 1f && rect.sizeDelta.y < 0f)
++				rect.sizeDelta = new Vector2(rect.sizeDelta.x, 0f);
++		}
++
+ 		// The legacy UI prefabs are loaded from Android bundles even in Play Mode.
+ 		internal static void Apply(GameObject root, bool forge = false, string windowName = null, bool isListItem = false)
+ 		{
+@@ -193,6 +229,7 @@ namespace XiuZhenJie
+ 			}
+ 			foreach (InputField field in fields)
+ 			{
++				CenterSingleLineInput(field);
+ 				field.selectionColor = new Color32(102, 163, 136, 115);
+ 			}
+ 			foreach (Image image in images)
+diff --git a/Assets/Scripts/Assembly-CSharp/XiuZhenJie/Cultivation/CaveChamberView.cs b/Assets/Scripts/Assembly-CSharp/XiuZhenJie/Cultivation/CaveChamberView.cs
+index fea85b55..49d60c59 100644
+--- a/Assets/Scripts/Assembly-CSharp/XiuZhenJie/Cultivation/CaveChamberView.cs
++++ b/Assets/Scripts/Assembly-CSharp/XiuZhenJie/Cultivation/CaveChamberView.cs
+@@ -111,10 +111,10 @@ namespace XiuZhenJie
+                 gradeButtons[i] = Button(tile, () => owner.Preview(grade), Wood);
+                 var ring = RoleFolio.Image(tile, "FormationSeal", Color.white);
+                 ring.sprite = InkCultivationInterface.Get("CaveGrade" + grade);
+-                RoleFolio.Fill(ring.rectTransform, 3, 3, 2, 3);
++                RoleFolio.Band(ring.rectTransform, 5, 5, 2, 24);
+                 ring.preserveAspect = true;
+-                var text = Caption(tile, Grades[grade], 16, SealColors[grade], TextAnchor.MiddleCenter, true);
+-                text.gameObject.AddComponent<Shadow>().effectColor = Night;
++                var name = Band(tile, "GradeName", 27, 19, 2, 2);
++                Caption(name, Grades[grade], 15, SealColors[grade], TextAnchor.MiddleCenter, true);
+                 seals[i] = RoleFolio.Image(tile, "ActiveSeal", SealColors[grade]);
+                 Place(seals[i].rectTransform, .18f, .035f, .82f, .085f);
+             }
+diff --git a/Assets/Scripts/Assembly-CSharp/XiuZhenJie/Cultivation/CultivationRouteSheet.cs b/Assets/Scripts/Assembly-CSharp/XiuZhenJie/Cultivation/CultivationRouteSheet.cs
+index 3fff5fc0..c29b38dd 100644
+--- a/Assets/Scripts/Assembly-CSharp/XiuZhenJie/Cultivation/CultivationRouteSheet.cs
++++ b/Assets/Scripts/Assembly-CSharp/XiuZhenJie/Cultivation/CultivationRouteSheet.cs
+@@ -24,11 +24,11 @@ namespace XiuZhenJie
+         private bool ready, sending;
+         private EnterExerciseRoomResp_1005008 preview;
+ 
+-        internal static void Attach(DongFuWnd room)
++        internal static void Attach(DongFuWnd room, RectTransform actions)
+         {
+             DongFuPanel panel = room.Panel;
+-            var entry = RoleFolio.Image(panel.transform, "CultivationRouteEntry", Color.white, true);
+-            RoleFolio.Fixed(entry.rectTransform, .5f, 0, 34, 86, 29);
++            var entry = RoleFolio.Image(actions, "CultivationRouteEntry", Color.white, true);
++            RoleFolio.Span(entry.rectTransform, .38f, .69f, 2, 2);
+             InkInterfaceArt.Set(entry, "IvoryPlaque", false);
+             var label = RoleFolio.Label(entry.transform, panel.DongFuNameText.font, "周天推演", 14, RoleFolio.Ink, TextAnchor.MiddleCenter);
+             RoleFolio.Fill(label.rectTransform);
+diff --git a/Assets/Scripts/Assembly-CSharp/XiuZhenJie/Cultivation/DongFuChooseWnd.cs b/Assets/Scripts/Assembly-CSharp/XiuZhenJie/Cultivation/DongFuChooseWnd.cs
+index cae9f87a..2321ba88 100644
+--- a/Assets/Scripts/Assembly-CSharp/XiuZhenJie/Cultivation/DongFuChooseWnd.cs
++++ b/Assets/Scripts/Assembly-CSharp/XiuZhenJie/Cultivation/DongFuChooseWnd.cs
+@@ -70,9 +70,9 @@ namespace XiuZhenJie
+                 plates[i] = btn.image;
+                 var ring = RoleFolio.Image(row, "GradeSeal", Color.white);
+                 ring.sprite = InkCultivationInterface.Get("CaveGrade" + grade);
+-                RoleFolio.Fixed(ring.rectTransform, 0, 4, 4, 52, 41);
++                RoleFolio.Fixed(ring.rectTransform, 0, 5, 2, 50, 24);
+                 ring.preserveAspect = true;
+-                var name = RoleFolio.Box(row, "GradeName"); RoleFolio.Fixed(name, 0, 5, 4, 50, 41);
++                var name = RoleFolio.Box(row, "GradeName"); RoleFolio.Fixed(name, 0, 5, 27, 50, 20);
+                 Label(name, Grades[grade], 15, SealColors[grade], TextAnchor.MiddleCenter, true);
+                 var facts = RoleFolio.Box(row, "GradeDetail"); RoleFolio.Fill(facts, 61, 61);
+                 effectsText[i] = Label(facts, "", 15, Paper, TextAnchor.MiddleLeft);
+diff --git a/Assets/Scripts/Assembly-CSharp/XiuZhenJie/Cultivation/DongFuWnd.cs b/Assets/Scripts/Assembly-CSharp/XiuZhenJie/Cultivation/DongFuWnd.cs
+index b5ae0582..e88b7d1a 100644
+--- a/Assets/Scripts/Assembly-CSharp/XiuZhenJie/Cultivation/DongFuWnd.cs
++++ b/Assets/Scripts/Assembly-CSharp/XiuZhenJie/Cultivation/DongFuWnd.cs
+@@ -38,10 +38,14 @@ namespace XiuZhenJie
+ 			base.Awake(paralist);
+ 			Panel = base.GameObject.GetComponent<DongFuPanel>();
+ 			InkCultivationInterface.StylePractice(Panel);
+-			CultivationRouteSheet.Attach(this);
++			var toolbar = RoleFolio.Box(Panel.transform, "PracticeToolbar");
++			RoleFolio.Band(toolbar, 7, 7, 46, 30);
++			var actions = RoleFolio.Box(toolbar, "Actions");
++			RoleFolio.Fill(actions);
++			CultivationRouteSheet.Attach(this, actions);
+ 			m_CaveRoleId = DongFuResidenceState.CurrentRoleId;
+ 			DongFuResidenceState.LevelChanged += OnCaveGradeChanged;
+-			InkCaveThemeSelector.Attach(Panel, m_CaveRoleId, theme =>
++			InkCaveThemeSelector.Attach(Panel, actions, m_CaveRoleId, theme =>
+ 			{
+ 				DongFuSceneManager scene = MonoSingleton<DongFuSceneManager>.Instance;
+ 				if (scene != null)
+@@ -57,7 +61,7 @@ namespace XiuZhenJie
+ 			AddToggleClickListener(Panel.DuanTiBtn, DuanTiBtnClick);
+ 			AddToggleClickListener(Panel.NaQiBtn, NaQiBtnClick);
+ 			AddButtonClickListener(Panel.BiGuanTuPoBtn, BiGuanToPoBtnClick);
+-			InkThunderTrial.AttachEntry(Panel, () =>
++			InkThunderTrial.AttachEntry(Panel, actions, () =>
+ 			{
+ 				if (!m_BreakRequestPending && !m_IsTuPoing)
+ 					InkThunderTrial.Open(Panel, null);
+diff --git a/Assets/Scripts/Assembly-CSharp/XiuZhenJie/Cultivation/GengHuanFaZhenDengJielWnd.cs b/Assets/Scripts/Assembly-CSharp/XiuZhenJie/Cultivation/GengHuanFaZhenDengJielWnd.cs
+index f4861d05..f52f6ee0 100644
+--- a/Assets/Scripts/Assembly-CSharp/XiuZhenJie/Cultivation/GengHuanFaZhenDengJielWnd.cs
++++ b/Assets/Scripts/Assembly-CSharp/XiuZhenJie/Cultivation/GengHuanFaZhenDengJielWnd.cs
+@@ -1,6 +1,7 @@
+ using System;
+ using System.Collections.Generic;
+ using Google.Protobuf;
++using UnityEngine;
+ using UnityEngine.Events;
+ using UnityEngine.UI;
+ 
+@@ -35,6 +36,7 @@ namespace XiuZhenJie
+ 			base.Awake(paralist);
+ 			Panel = base.GameObject.GetComponent<GengHuanFzZhenDengJiePanel>();
+ 			InkCultivationPages.PaperDialog(Panel.transform, "GengHuanFaZhenDengJieLevelBg", null, null);
++			LayoutGradeChoices();
+ 			AddButtonClickListener(Panel.CloseBtn, () =>
+ 			{
+ 				Singleton<UIManager>.Instance.CloseWnd("GengHuanFaZhenDengJieWnd.prefab");
+@@ -48,6 +50,38 @@ namespace XiuZhenJie
+ 			AddButtonClickListener(Panel.TianJieBtn, TianJieClick);
+ 		}
+ 
++		private void LayoutGradeChoices()
++		{
++			InkInterfaceArt.Set(Panel.DangQianXuanZeImg, "IvoryPlaque", false);
++			RoleFolio.Style(Panel.DangQianXuanZeText, 15, InkInterfaceArt.Ink, TextAnchor.MiddleCenter, true, 12);
++			var buttons = new[] { Panel.HuangJieBtn, Panel.XuanJieBtn, Panel.DiJieBtn, Panel.TianJieBtn };
++			var grid = buttons[0].transform.parent.GetComponent<GridLayoutGroup>();
++			grid.cellSize = new Vector2(grid.cellSize.x, 31);
++			grid.spacing = new Vector2(grid.spacing.x, 5);
++			for (int i = 0; i < buttons.Length; i++)
++			{
++				var tile = buttons[i].transform;
++				var locked = tile.Find("Gray");
++				InkInterfaceArt.Set(tile.Find("White").GetComponent<Image>(), "IvoryPlaque", false);
++				var lockedFace = locked.GetComponent<Image>();
++				InkInterfaceArt.Set(lockedFace, "IvoryPlaque", false);
++				lockedFace.color = new Color32(217, 220, 208, 255);
++				locked.Find("Text").gameObject.SetActive(false);
++				var lockIcon = locked.Find("Lock").GetComponent<Image>();
++				RoleFolio.Span(lockIcon.rectTransform, .80f, .96f, 1, 1);
++				lockIcon.preserveAspect = true;
++				var seal = RoleFolio.Image(tile, "FormationSeal", Color.white);
++				seal.sprite = InkCultivationInterface.Get("CaveGrade" + (i + 1));
++				RoleFolio.Span(seal.rectTransform, .03f, .35f, 1, 1);
++				seal.preserveAspect = true;
++				var caption = tile.Find("White/Text").GetComponent<Text>();
++				caption.transform.SetParent(tile, false);
++				caption.name = "GradeName";
++				RoleFolio.Span(caption.rectTransform, .37f, .78f);
++				RoleFolio.Style(caption, 13, InkInterfaceArt.Ink, TextAnchor.MiddleCenter, false, 11);
++			}
++		}
++
+ 		public override void OnShow(params object[] paralist)
+ 		{
+ 			base.OnShow(paralist);
+@@ -80,54 +114,12 @@ namespace XiuZhenJie
+ 
+ 		private void Init()
+ 		{
+-			m_CurrentLevel = m_CurrentModel.level;
+-			switch (m_CurrentLevel)
+-			{
+-			case 1:
+-				UnLockedHuangJie();
+-				break;
+-			case 2:
+-				UnLockedHuangJie();
+-				UnLockedXuanJie();
+-				break;
+-			case 3:
+-				UnLockedHuangJie();
+-				UnLockedXuanJie();
+-				UnLockedDiJie();
+-				break;
+-			case 4:
+-				UnLockedHuangJie();
+-				UnLockedXuanJie();
+-				UnLockedDiJie();
+-				UnLockedTianJie();
+-				break;
+-			case 0:
+-				break;
+-			}
+-		}
+-
+-		private void UnLockedHuangJie()
+-		{
+-			Panel.LockHuang.gameObject.SetActive(value: false);
+-			Panel.DangQianXuanZeText.text = "黄阶";
+-		}
+-
+-		private void UnLockedXuanJie()
+-		{
+-			Panel.LockXuan.gameObject.SetActive(value: false);
+-			Panel.DangQianXuanZeText.text = "玄阶";
+-		}
+-
+-		private void UnLockedDiJie()
+-		{
+-			Panel.LockDi.gameObject.SetActive(value: false);
+-			Panel.DangQianXuanZeText.text = "地阶";
+-		}
+-
+-		private void UnLockedTianJie()
+-		{
+-			Panel.LockTian.gameObject.SetActive(value: false);
+-			Panel.DangQianXuanZeText.text = "天阶";
++			m_CurrentLevel = Mathf.Clamp(m_CurrentModel.level, 0, 4);
++			Panel.LockHuang.gameObject.SetActive(m_CurrentLevel < 1);
++			Panel.LockXuan.gameObject.SetActive(m_CurrentLevel < 2);
++			Panel.LockDi.gameObject.SetActive(m_CurrentLevel < 3);
++			Panel.LockTian.gameObject.SetActive(m_CurrentLevel < 4);
++			Panel.DangQianXuanZeText.text = m_CurrentLevel == 0 ? "无" : CaveGradeArt.Grades[m_CurrentLevel];
+ 		}
+ 
+ 		private void BuyClick(string levelId, Button btn, long price)
+diff --git a/Assets/Scripts/Assembly-CSharp/XiuZhenJie/Cultivation/InkCaveThemeSelector.cs b/Assets/Scripts/Assembly-CSharp/XiuZhenJie/Cultivation/InkCaveThemeSelector.cs
+index 3fb932ad..3b6a2abe 100644
+--- a/Assets/Scripts/Assembly-CSharp/XiuZhenJie/Cultivation/InkCaveThemeSelector.cs
++++ b/Assets/Scripts/Assembly-CSharp/XiuZhenJie/Cultivation/InkCaveThemeSelector.cs
+@@ -19,42 +19,37 @@ namespace XiuZhenJie
+ 			return saved >= 0 && saved < ThemeNames.Length ? (WuXing)saved : WuXing.All;
+ 		}
+ 
+-		internal static void Attach(DongFuPanel panel, string roleId, Action<WuXing> selectTheme)
++		internal static void Attach(DongFuPanel panel, RectTransform actions, string roleId, Action<WuXing> selectTheme)
+ 		{
+ 			WuXing selected = GetTheme(roleId);
+ 			Font font = panel.DongFuNameText.font;
+-			RectTransform dock = FindOrCreate(panel.transform, "InkCaveThemeSelector");
+-			dock.anchorMin = dock.anchorMax = dock.pivot = new Vector2(0f, 1f);
+-			dock.anchoredPosition = new Vector2(13f, -34f);
+-			dock.sizeDelta = new Vector2(252f, 29f);
+-			dock.SetAsLastSibling();
+-
+-			RectTransform openerRect = FindOrCreate(dock, "ThemeButton");
+-			openerRect.anchorMin = openerRect.anchorMax = openerRect.pivot = new Vector2(0f, 1f);
+-			openerRect.anchoredPosition = Vector2.zero;
+-			openerRect.sizeDelta = new Vector2(108f, 29f);
++			RectTransform openerRect = FindOrCreate(actions, "ThemeButton");
++			RoleFolio.Span(openerRect, 0, .38f, 0, 2);
+ 			Button opener = GetButton(openerRect, font);
+ 			SetButtonStyle(opener, false, "洞府 · " + ThemeNames[(int)selected]);
+ 
+-			RectTransform options = FindOrCreate(dock, "ThemeOptions");
+-			options.anchorMin = options.anchorMax = options.pivot = new Vector2(0f, 1f);
+-			options.anchoredPosition = new Vector2(0f, -32f);
+-			options.sizeDelta = new Vector2(252f, 32f);
+-			Image backing = options.GetComponent<Image>() ?? options.gameObject.AddComponent<Image>();
+-			InkInterfaceArt.Set(backing, "Paper", false);
+-			backing.raycastTarget = false;
++			RectTransform options = FindOrCreate(actions.parent, "ThemeOptions");
++			RoleFolio.Fill(options);
++			void ShowOptions(bool visible)
++			{
++				actions.gameObject.SetActive(!visible);
++				options.gameObject.SetActive(visible);
++			}
++
++			var backRect = FindOrCreate(options, "Back");
++			RoleFolio.Span(backRect, 0, .16f, 0, 2);
++			var back = GetButton(backRect, font);
++			SetButtonStyle(back, false, "返回");
++			back.onClick.AddListener(() => ShowOptions(false));
+ 
+ 			var chips = new Button[ThemeNames.Length];
+ 			for (int i = 0; i < chips.Length; i++)
+ 			{
+ 				WuXing choice = (WuXing)i;
+ 				RectTransform chipRect = FindOrCreate(options, "Theme" + i);
+-				float left = i == 0 ? 0f : 0.245f + (i - 1) * 0.151f;
+-				float right = 0.245f + i * 0.151f;
+-				chipRect.anchorMin = new Vector2(left, 0f);
+-				chipRect.anchorMax = new Vector2(right, 1f);
+-				chipRect.offsetMin = new Vector2(2f, 3f);
+-				chipRect.offsetMax = new Vector2(-2f, -3f);
++				float left = i == 0 ? .16f : .37f + (i - 1) * .126f;
++				float right = i == 0 ? .37f : .37f + i * .126f;
++				RoleFolio.Span(chipRect, left, right, 2, 2);
+ 				Button chip = GetButton(chipRect, font);
+ 				chips[i] = chip;
+ 				SetButtonStyle(chip, choice == selected, ThemeNames[i]);
+@@ -71,14 +66,14 @@ namespace XiuZhenJie
+ 					{
+ 						SetButtonStyle(chips[label], (int)choice == label, ThemeNames[label]);
+ 					}
+-					options.gameObject.SetActive(false);
++					ShowOptions(false);
+ 					selectTheme?.Invoke(choice);
+ 				});
+ 			}
+ 
+-			options.gameObject.SetActive(false);
++			ShowOptions(false);
+ 			opener.onClick.RemoveAllListeners();
+-			opener.onClick.AddListener(() => options.gameObject.SetActive(!options.gameObject.activeSelf));
++			opener.onClick.AddListener(() => ShowOptions(true));
+ 			selectTheme?.Invoke(selected);
+ 		}
+ 
+diff --git a/Assets/Scripts/Assembly-CSharp/XiuZhenJie/Cultivation/InkCultivationInterface.cs b/Assets/Scripts/Assembly-CSharp/XiuZhenJie/Cultivation/InkCultivationInterface.cs
+index 16a757b8..caa7ebe7 100644
+--- a/Assets/Scripts/Assembly-CSharp/XiuZhenJie/Cultivation/InkCultivationInterface.cs
++++ b/Assets/Scripts/Assembly-CSharp/XiuZhenJie/Cultivation/InkCultivationInterface.cs
+@@ -153,17 +153,24 @@ namespace XiuZhenJie
+ 			{
+ 				return;
+ 			}
+-			Transform title = button.transform.name == "Title" ? button.transform : button.transform.Find("Title");
+-			Transform card = title == button.transform ? button.transform.parent : button.transform;
++			var title = (RectTransform)button.transform;
++			var card = title.parent;
+ 			InkInterfaceArt.Set(card.GetComponent<Image>(), "LightPaper", false);
+-			InkInterfaceArt.Set(title?.GetComponent<Image>(), "IvoryPlaque", false);
+-			Text name = title?.Find("Text")?.GetComponent<Text>();
+-			if (title != null && AddIcon(title, Get(icon), new Vector2(0.06f, 0.16f), new Vector2(0.27f, 0.84f)))
+-			{
+-				MoveLabelRight(name, 15f);
+-				UIManager.FitTextToRect(name);
+-			}
+-			SetTextColor(name, InkInterfaceArt.Ink);
++			InkInterfaceArt.Set(button.image, "IvoryPlaque", false);
++			RoleFolio.Fill(title);
++			AddIcon(title, Get(icon), new Vector2(.035f, .16f), new Vector2(.25f, .84f));
++			var name = title.Find("Text").GetComponent<Text>();
++			var duration = card.Find("Text").GetComponent<Text>();
++			name.rectTransform.anchorMin = new Vector2(.27f, .44f);
++			name.rectTransform.anchorMax = new Vector2(.98f, .98f);
++			duration.rectTransform.anchorMin = new Vector2(.27f, .02f);
++			duration.rectTransform.anchorMax = new Vector2(.98f, .45f);
++			name.rectTransform.offsetMin = name.rectTransform.offsetMax = Vector2.zero;
++			duration.rectTransform.offsetMin = duration.rectTransform.offsetMax = Vector2.zero;
++			RoleFolio.Style(name, 14, InkInterfaceArt.Ink, TextAnchor.MiddleCenter, false, 11);
++			RoleFolio.Style(duration, 11, InkInterfaceArt.SoftInk, TextAnchor.MiddleCenter, false, 9);
++			duration.supportRichText = true;
++			duration.text = "剩余 0 小时";
+ 		}
+ 
+ 		private static void StyleMeter(Image fill, Text title, Text value, Text fraction)
+diff --git a/Assets/Scripts/Assembly-CSharp/XiuZhenJie/Cultivation/InkCultivationPages.cs b/Assets/Scripts/Assembly-CSharp/XiuZhenJie/Cultivation/InkCultivationPages.cs
+index 991bd9dd..54da5592 100644
+--- a/Assets/Scripts/Assembly-CSharp/XiuZhenJie/Cultivation/InkCultivationPages.cs
++++ b/Assets/Scripts/Assembly-CSharp/XiuZhenJie/Cultivation/InkCultivationPages.cs
+@@ -88,6 +88,21 @@ namespace XiuZhenJie
+ 		{
+ 			var root = panel.transform;
+ 			var role = Singleton<RoleManager>.Instance.Role_Entity;
++			var titleBar = (RectTransform)panel.DongFuNameText.transform.parent;
++			RoleFolio.Band(titleBar, 0, 0, 2, 39);
++			var back = (RectTransform)panel.LiKaiBtn.transform;
++			RoleFolio.Span((RectTransform)back.parent, 0, .22f, 2, 2);
++			RoleFolio.Fill(back);
++			Place((RectTransform)back.Find("Img"), .05f, .22f, .32f, .78f);
++			var backLabel = back.Find("Text").GetComponent<Text>();
++			Place(backLabel.rectTransform, .32f, .04f, .97f, .96f);
++			Fit(backLabel, 14, TextAnchor.MiddleCenter);
++			backLabel.color = InkDialogArt.Ivory;
++			RoleFolio.Span(panel.DongFuNameText.rectTransform, .22f, panel.ShengJiBtn.gameObject.activeSelf ? .68f : .78f, 2, 2);
++			Fit(panel.DongFuNameText, 20, TextAnchor.MiddleCenter);
++			RoleFolio.Span((RectTransform)panel.ShengJiBtn.transform, .68f, .87f, 2, 2);
++			Band((RectTransform)panel.WeiHao.transform, .87f, 1, -37, -6, true, 3);
++			panel.WeiHao.image.preserveAspect = true;
+ 			var identity = Art(root, "CultivatorIdentity", InkInterfaceArt.Get("InkLedgerPaper"), false);
+ 			Band(identity.rectTransform, 0, .53f, -132, -80, true, 9);
+ 			var portrait = Art(identity.transform, "Portrait", null);
+@@ -133,6 +148,9 @@ namespace XiuZhenJie
+ 			panel.BottomBg.SetAsFirstSibling();
+ 			if (panel.BottomBg.TryGetComponent<Image>(out var oldBottom)) oldBottom.enabled = false;
+ 			Band(panel.FaZhenBg, 0, 1, 1, 40);
++			panel.FaZhenBg.GetComponent<GridLayoutGroup>().enabled = false;
++			RoleFolio.Span((RectTransform)panel.JuLingFaZhenXuanZeBtn.transform.parent, 0, .5f, 0, 2);
++			RoleFolio.Span((RectTransform)panel.KongLingFaZhenXuanZeBtn.transform.parent, .5f, 1, 2);
+ 			Band(panel.OneXiuLianProgressPanel, 0, 1, 165, 199);
+ 			Band((RectTransform)panel.DoubleXiuLianProgressRect.transform, 0, 1, 165, 199);
+ 			Place((RectTransform)panel.OneXiuLianProgress.transform.parent, .008f, .1f, .992f, .96f);
+@@ -142,7 +160,8 @@ namespace XiuZhenJie
+ 			PracticeRow(panel.NaQiBtn, panel.NaQiGengHuanBtn, panel.NaQiGongFaName, panel.NaQiGongFaXiaoLv, panel.NaQiRunningImg, 126);
+ 			PracticeRow(panel.DuanTiBtn, panel.DuanTiGengHuanBtn, panel.DuanTiGongFaName, panel.DuanTiGongFaXiaoLv, panel.DuanTiRunningImg, 86);
+ 			PracticeRow(panel.LianShenBtn, panel.LianShenGengHuanBtn, panel.LianShenGongFaName, panel.LianShenGongFaXiaoLv, panel.LianShenRunningImg, 46);
+-			Place(panel.YuanYinIconImg, .44f, .48f, .53f, .98f);
++			Place(panel.YuanYinIconImg, .465f, .20f, .52f, .80f);
++			Place(panel.NaQiGongFaName.rectTransform, .25f, .06f, .462f, .94f);
+ 		}
+ 
+ 		internal static void RefreshRolePortrait(Transform portrait)
+diff --git a/Assets/Scripts/Assembly-CSharp/XiuZhenJie/Cultivation/InkThunderTrial.cs b/Assets/Scripts/Assembly-CSharp/XiuZhenJie/Cultivation/InkThunderTrial.cs
+index d73ad82b..7a7bb469 100644
+--- a/Assets/Scripts/Assembly-CSharp/XiuZhenJie/Cultivation/InkThunderTrial.cs
++++ b/Assets/Scripts/Assembly-CSharp/XiuZhenJie/Cultivation/InkThunderTrial.cs
+@@ -33,10 +33,10 @@ namespace XiuZhenJie
+ 		private readonly Vector3[] canvasCorners = new Vector3[4];
+ 		internal static bool IsOpen(DongFuPanel panel) => panel != null && panel.transform.Find(ViewName) != null;
+ 
+-		internal static void AttachEntry(DongFuPanel panel, Action open)
++		internal static void AttachEntry(DongFuPanel panel, RectTransform actions, Action open)
+ 		{
+-			var entry = RoleFolio.Image(panel.transform, "ThunderRehearsal", Color.white, true);
+-			RoleFolio.Fixed(entry.rectTransform, 1f, -12f, 34f, 86f, 29f);
++			var entry = RoleFolio.Image(actions, "ThunderRehearsal", Color.white, true);
++			RoleFolio.Span(entry.rectTransform, .69f, 1, 2);
+ 			InkInterfaceArt.Set(entry, "JadeButton", false);
+ 			var text = RoleFolio.Label(entry.transform, panel.DongFuNameText.font, "试演雷劫", 14, Ivory, TextAnchor.MiddleCenter);
+ 			RoleFolio.Fill(text.rectTransform);
+diff --git a/Assets/Scripts/Assembly-CSharp/XiuZhenJie/Cultivation/ResidenceAtlasView.cs b/Assets/Scripts/Assembly-CSharp/XiuZhenJie/Cultivation/ResidenceAtlasView.cs
+index 69dcc840..ab842408 100644
+--- a/Assets/Scripts/Assembly-CSharp/XiuZhenJie/Cultivation/ResidenceAtlasView.cs
++++ b/Assets/Scripts/Assembly-CSharp/XiuZhenJie/Cultivation/ResidenceAtlasView.cs
+@@ -45,7 +45,9 @@ namespace XiuZhenJie
+ 			mount.sprite = InkInterfaceArt.Get("InkLandscapePaper");
+ 			RoleFolio.Fill(mount.rectTransform);
+ 
+-			var painting = RoleFolio.Image(root, "洞府山水图", Color.white);
++			var mapArea = RoleFolio.Box(root, "山水图画心");
++			RoleFolio.Fill(mapArea, 0, 0, 43, 38);
++			var painting = RoleFolio.Image(mapArea, "洞府山水图", Color.white);
+ 			painting.sprite = InkCultivationInterface.Get("ResidenceAtlas");
+ 			var fit = painting.gameObject.AddComponent<AspectRatioFitter>();
+ 			fit.aspectMode = AspectRatioFitter.AspectMode.FitInParent;
+@@ -75,9 +77,9 @@ namespace XiuZhenJie
+ 			Area(footer.rectTransform, 0, 0, 1, 0, 0, 0, 0, 38);
+ 			Rule(footer.transform, 0, 1, 1, 1, 0, -1, 0, 0);
+ 			grade = Label(footer.transform, "", 16, Gold, TextAnchor.MiddleLeft);
+-			Area(grade.rectTransform, 0, 0, .34f, 1, 13, 0, 0, 0);
++			Area(grade.rectTransform, 0, 0, .34f, 1, 13, 0, -3, 0);
+ 			effects = Label(footer.transform, "", 13, Jade, TextAnchor.MiddleRight);
+-			Area(effects.rectTransform, .33f, 0, 1, 1, 0, 0, -12, 0);
++			Area(effects.rectTransform, .34f, 0, 1, 1, 3, 0, -12, 0);
+ 			retry = TopButton(footer.transform, "重试", 1, -6, 53);
+ 			retry.onClick.AddListener(() => owner.OnShow());
+ 
+@@ -130,7 +132,7 @@ namespace XiuZhenJie
+ 			Vector2 point = Landmarks[index];
+ 			float y = 1 - point.y;
+ 			var touch = RoleFolio.Image(map, name, Color.clear, true);
+-			Area(touch.rectTransform, point.x - .155f, y - .098f, point.x + .155f, y + .063f);
++			Area(touch.rectTransform, point.x - .142f, y - .098f, point.x + .142f, y + .063f);
+ 			var plaque = RoleFolio.Image(touch.transform, "题签", Color.white);
+ 			Area(plaque.rectTransform, .04f, 0, .96f, .32f);
+ 			plaque.sprite = InkInterfaceArt.Get("InkPlaque");
+@@ -156,7 +158,7 @@ namespace XiuZhenJie
+ 			Area(page.rectTransform, .06f, .17f, .94f, .77f);
+ 			Rule(page.transform, 0, 1, 1, 1, 0, -2, 0, 0);
+ 			var title = Label(page.transform, "百工坊", 25, Gold, TextAnchor.MiddleLeft);
+-			Area(title.rectTransform, .07f, .78f, .62f, .97f);
++			Area(title.rectTransform, 0, .78f, 1, .97f, 12, 0, -136, 0);
+ 			TopButton(page.transform, "专职内室", 1, -55, 76, .875f).onClick.AddListener(() => careers.Open());
+ 			TopButton(page.transform, "收起", 1, -5, 46, .875f).onClick.AddListener(() => veil.gameObject.SetActive(false));
+ 			for (int i = 0; i < CraftTypes.Length; i++)
+@@ -170,9 +172,9 @@ namespace XiuZhenJie
+ 				icon.preserveAspect = true;
+ 				Area(icon.rectTransform, .02f, .12f, .21f, .88f);
+ 				var name = Label(row.transform, CraftNames[i], 19, Jade);
+-				Area(name.rectTransform, .24f, .42f, .82f, .95f);
++				Area(name.rectTransform, .24f, .48f, .79f, .95f);
+ 				craftCaptions[i] = Label(row.transform, CraftDetails[i], 13, Mist);
+-				Area(craftCaptions[i].rectTransform, .24f, .06f, .84f, .46f);
++				Area(craftCaptions[i].rectTransform, .24f, .06f, .79f, .46f);
+ 				var enter = Label(row.transform, "前往", 13, Gold, TextAnchor.MiddleRight);
+ 				Area(enter.rectTransform, .81f, .10f, .96f, .90f);
+ 				Hit(row.gameObject, row).onClick.AddListener(() =>
+diff --git a/Assets/Scripts/Assembly-CSharp/XiuZhenJie/Inventory/EquipmentPicker.cs b/Assets/Scripts/Assembly-CSharp/XiuZhenJie/Inventory/EquipmentPicker.cs
+index 24f8b1ff..a9dfa506 100644
+--- a/Assets/Scripts/Assembly-CSharp/XiuZhenJie/Inventory/EquipmentPicker.cs
++++ b/Assets/Scripts/Assembly-CSharp/XiuZhenJie/Inventory/EquipmentPicker.cs
+@@ -169,6 +169,7 @@ namespace XiuZhenJie
+             var hint = (Text)input.placeholder;
+             hint.font = font; hint.fontSize = 14; hint.fontStyle = FontStyle.Normal;
+             hint.text = "搜索装备名称"; hint.color = Muted;
++            InkInterfaceArt.CenterSingleLineInput(input);
+             input.onValueChanged.AddListener(value => { query = value.Trim(); DrawRows(); });
+             for (int i = 0; i < Facets.Length; i++)
+             {
+diff --git a/Assets/Scripts/Assembly-CSharp/XiuZhenJie/Inventory/RingLedger.cs b/Assets/Scripts/Assembly-CSharp/XiuZhenJie/Inventory/RingLedger.cs
+index 768f3dfb..3dac030a 100644
+--- a/Assets/Scripts/Assembly-CSharp/XiuZhenJie/Inventory/RingLedger.cs
++++ b/Assets/Scripts/Assembly-CSharp/XiuZhenJie/Inventory/RingLedger.cs
+@@ -72,7 +72,7 @@ namespace XiuZhenJie
+ 			hint.fontStyle = FontStyle.Normal;
+ 			hint.color = InkInterfaceArt.SoftInk;
+ 			search.textComponent.color = InkInterfaceArt.Ink;
+-			foreach (var text in input.GetComponentsInChildren<Text>())
++			foreach (var text in input.GetComponentsInChildren<Text>(true))
+ 			{
+ 				text.gameObject.layer = input.layer;
+ 				text.font = Font;
+@@ -80,6 +80,7 @@ namespace XiuZhenJie
+ 				text.raycastTarget = false;
+ 				InkDialogArt.Inset(text.rectTransform, 9, 8, 0, 0);
+ 			}
++			InkInterfaceArt.CenterSingleLineInput(search);
+ 			search.onValueChanged.AddListener(_ => Redraw(true));
+ 			var manage = Control(panel.transform, "RingManageTabs", "分类栏", OpenCategoryOptions);
+ 			Place((RectTransform)manage.transform, 1, 1, -146, -90, 70, 32);
+diff --git a/Assets/Scripts/Assembly-CSharp/XiuZhenJie/MainQuest/InkMainHud.cs b/Assets/Scripts/Assembly-CSharp/XiuZhenJie/MainQuest/InkMainHud.cs
+index 7a9dbab1..a2b29f76 100644
+--- a/Assets/Scripts/Assembly-CSharp/XiuZhenJie/MainQuest/InkMainHud.cs
++++ b/Assets/Scripts/Assembly-CSharp/XiuZhenJie/MainQuest/InkMainHud.cs
+@@ -5,12 +5,21 @@ namespace XiuZhenJie
+ {
+ 	internal static class InkMainHud
+ 	{
++		private const float CurrencyWidth = 128f;
++		private const float CurrencyRight = 6f;
++
+ 		internal static void Apply(MainTitlePanel panel)
+ 		{
+ 			SetBarSurface(panel.transform.Find("TopBg")?.GetComponent<Image>());
+ 			StyleText(panel.Name_text, InkInterfaceArt.Ink, 17);
+ 			StyleText(panel.Level_text, InkInterfaceArt.SoftInk, 12);
+ 			StyleText(panel.TiLi_Text, InkInterfaceArt.SoftInk, 12);
++			// Use the space between the portrait and the wallet at every canvas width.
++			float left = panel.Name_text.rectTransform.offsetMin.x;
++			float right = CurrencyRight + CurrencyWidth + 3f;
++			RoleFolio.Band(panel.Name_text.rectTransform, left, right, 36, 21);
++			RoleFolio.Band(panel.Level_text.rectTransform, left, right, 57, 17);
++			RoleFolio.Band(panel.TiLi_Text.rectTransform, left, right, 74, 17);
+ 			StyleCurrency(panel.DuiHuanLingShi_btn, panel.LingShi_text, "LinShi_text", "SilverIngot", false);
+ 			StyleCurrency(panel.DuiHuanLingYu_btn, panel.LingYu_text, "XianYu_text", "JadePendant", true);
+ 			RectTransform dot = panel.AddRedPointImg.rectTransform;
+@@ -46,8 +55,8 @@ namespace XiuZhenJie
+ 			var row = (RectTransform)button.transform;
+ 			row.anchorMin = row.anchorMax = Vector2.one;
+ 			row.pivot = new Vector2(1f, .5f);
+-			row.anchoredPosition = new Vector2(-6f, jade ? -78f : -50f);
+-			row.sizeDelta = new Vector2(128f, 26f);
++			row.anchoredPosition = new Vector2(-CurrencyRight, jade ? -78f : -50f);
++			row.sizeDelta = new Vector2(CurrencyWidth, 26f);
+ 			var paper = button.GetComponent<Image>();
+ 			InkInterfaceArt.Set(paper, "BrushPlaque", false);
+ 			paper.color = jade ? new Color32(216, 235, 216, 255) : new Color32(251, 235, 204, 255);

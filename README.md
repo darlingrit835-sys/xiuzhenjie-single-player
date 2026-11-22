@@ -11,6 +11,7 @@
 | 材料、武器、普通成品与玩家造物 | [分类、模板与创制用料](docs/item-creation.md) |
 | 开山令、两种晋阶法、九阶收益与周月兽潮 | [宗门玩法与收益表](docs/sect-court.md) · [07 宗门互动画板](design/修真界UI/07%20宗门.html) · [Unity 宗门补丁](client/patches/sect-court.patch) |
 | 洞府建筑直达、藏珍密室与四阶扩容 | [Unity 运行画面](docs/洞府与密室运行界面.jpg) · [四阶阵盘动效](docs/密室四阶动效.gif) · [Unity 洞府补丁](client/patches/cave-residence.patch) |
+| 洞府、四阶阵法与纳戒文字布局 | [Unity 排版实录](docs/洞府阵法与纳戒排版.jpg) · [客户端增量补丁](client/patches/cave-hud-text-layout.patch) · [Figma 密室阵盘](https://www.figma.com/design/LuxAEA4Zmn9LsGuKAxSEm7/?node-id=21-2440) · [Figma 纳戒](https://www.figma.com/design/LuxAEA4Zmn9LsGuKAxSEm7/?node-id=18-1434) |
 | 自由市挂牌、拍卖图录、委托举牌与交割 | [08 坊市与交易试玩](design/修真界UI/08%20坊市与交易.html) · [场次与托管规则](server-go/README.md#坊市与拍卖会) · [Unity 联机画面](docs/坊市与拍卖运行界面.jpg) · [Unity 坊市与拍卖补丁](client/patches/market-auction-hall.patch) |
 | 大陆、洲、郡的加成与怪物、灵植、矿物产出 | [地区地利、修士共鸣与材料来源](docs/region-ecology.md) |
 | 地火丹房、手炼火候、辅材相性与留影 | [二十方药效与收支](docs/丹房收支与用药.md) · [炼丹规则](docs/alchemy-design.md#09-地火丹房) · [09 炼丹试玩](design/修真界UI/09%20炼丹.html) · [Unity 炼丹补丁](client/patches/alchemy-workshop.patch) |
