@@ -33,10 +33,10 @@ namespace XiuZhenJie
 		private readonly Vector3[] canvasCorners = new Vector3[4];
 		internal static bool IsOpen(DongFuPanel panel) => panel != null && panel.transform.Find(ViewName) != null;
 
-		internal static void AttachEntry(DongFuPanel panel, Action open)
+		internal static void AttachEntry(DongFuPanel panel, RectTransform actions, Action open)
 		{
-			var entry = RoleFolio.Image(panel.transform, "ThunderRehearsal", Color.white, true);
-			RoleFolio.Fixed(entry.rectTransform, 1f, -12f, 34f, 86f, 29f);
+			var entry = RoleFolio.Image(actions, "ThunderRehearsal", Color.white, true);
+			RoleFolio.Span(entry.rectTransform, .69f, 1, 2);
 			InkInterfaceArt.Set(entry, "JadeButton", false);
 			var text = RoleFolio.Label(entry.transform, panel.DongFuNameText.font, "试演雷劫", 14, Ivory, TextAnchor.MiddleCenter);
 			RoleFolio.Fill(text.rectTransform);

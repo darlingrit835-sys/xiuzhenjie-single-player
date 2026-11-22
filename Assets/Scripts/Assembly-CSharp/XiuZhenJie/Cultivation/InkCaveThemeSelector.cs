@@ -19,42 +19,37 @@ namespace XiuZhenJie
 			return saved >= 0 && saved < ThemeNames.Length ? (WuXing)saved : WuXing.All;
 		}
 
-		internal static void Attach(DongFuPanel panel, string roleId, Action<WuXing> selectTheme)
+		internal static void Attach(DongFuPanel panel, RectTransform actions, string roleId, Action<WuXing> selectTheme)
 		{
 			WuXing selected = GetTheme(roleId);
 			Font font = panel.DongFuNameText.font;
-			RectTransform dock = FindOrCreate(panel.transform, "InkCaveThemeSelector");
-			dock.anchorMin = dock.anchorMax = dock.pivot = new Vector2(0f, 1f);
-			dock.anchoredPosition = new Vector2(13f, -34f);
-			dock.sizeDelta = new Vector2(252f, 29f);
-			dock.SetAsLastSibling();
-
-			RectTransform openerRect = FindOrCreate(dock, "ThemeButton");
-			openerRect.anchorMin = openerRect.anchorMax = openerRect.pivot = new Vector2(0f, 1f);
-			openerRect.anchoredPosition = Vector2.zero;
-			openerRect.sizeDelta = new Vector2(108f, 29f);
+			RectTransform openerRect = FindOrCreate(actions, "ThemeButton");
+			RoleFolio.Span(openerRect, 0, .38f, 0, 2);
 			Button opener = GetButton(openerRect, font);
 			SetButtonStyle(opener, false, "洞府 · " + ThemeNames[(int)selected]);
 
-			RectTransform options = FindOrCreate(dock, "ThemeOptions");
-			options.anchorMin = options.anchorMax = options.pivot = new Vector2(0f, 1f);
-			options.anchoredPosition = new Vector2(0f, -32f);
-			options.sizeDelta = new Vector2(252f, 32f);
-			Image backing = options.GetComponent<Image>() ?? options.gameObject.AddComponent<Image>();
-			InkInterfaceArt.Set(backing, "Paper", false);
-			backing.raycastTarget = false;
+			RectTransform options = FindOrCreate(actions.parent, "ThemeOptions");
+			RoleFolio.Fill(options);
+			void ShowOptions(bool visible)
+			{
+				actions.gameObject.SetActive(!visible);
+				options.gameObject.SetActive(visible);
+			}
+
+			var backRect = FindOrCreate(options, "Back");
+			RoleFolio.Span(backRect, 0, .16f, 0, 2);
+			var back = GetButton(backRect, font);
+			SetButtonStyle(back, false, "返回");
+			back.onClick.AddListener(() => ShowOptions(false));
 
 			var chips = new Button[ThemeNames.Length];
 			for (int i = 0; i < chips.Length; i++)
 			{
 				WuXing choice = (WuXing)i;
 				RectTransform chipRect = FindOrCreate(options, "Theme" + i);
-				float left = i == 0 ? 0f : 0.245f + (i - 1) * 0.151f;
-				float right = 0.245f + i * 0.151f;
-				chipRect.anchorMin = new Vector2(left, 0f);
-				chipRect.anchorMax = new Vector2(right, 1f);
-				chipRect.offsetMin = new Vector2(2f, 3f);
-				chipRect.offsetMax = new Vector2(-2f, -3f);
+				float left = i == 0 ? .16f : .37f + (i - 1) * .126f;
+				float right = i == 0 ? .37f : .37f + i * .126f;
+				RoleFolio.Span(chipRect, left, right, 2, 2);
 				Button chip = GetButton(chipRect, font);
 				chips[i] = chip;
 				SetButtonStyle(chip, choice == selected, ThemeNames[i]);
@@ -71,14 +66,14 @@ namespace XiuZhenJie
 					{
 						SetButtonStyle(chips[label], (int)choice == label, ThemeNames[label]);
 					}
-					options.gameObject.SetActive(false);
+					ShowOptions(false);
 					selectTheme?.Invoke(choice);
 				});
 			}
 
-			options.gameObject.SetActive(false);
+			ShowOptions(false);
 			opener.onClick.RemoveAllListeners();
-			opener.onClick.AddListener(() => options.gameObject.SetActive(!options.gameObject.activeSelf));
+			opener.onClick.AddListener(() => ShowOptions(true));
 			selectTheme?.Invoke(selected);
 		}
 

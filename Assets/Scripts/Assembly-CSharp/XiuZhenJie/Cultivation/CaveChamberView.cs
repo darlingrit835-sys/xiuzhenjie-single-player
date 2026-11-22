@@ -111,10 +111,10 @@ namespace XiuZhenJie
                 gradeButtons[i] = Button(tile, () => owner.Preview(grade), Wood);
                 var ring = RoleFolio.Image(tile, "FormationSeal", Color.white);
                 ring.sprite = InkCultivationInterface.Get("CaveGrade" + grade);
-                RoleFolio.Fill(ring.rectTransform, 3, 3, 2, 3);
+                RoleFolio.Band(ring.rectTransform, 5, 5, 2, 24);
                 ring.preserveAspect = true;
-                var text = Caption(tile, Grades[grade], 16, SealColors[grade], TextAnchor.MiddleCenter, true);
-                text.gameObject.AddComponent<Shadow>().effectColor = Night;
+                var name = Band(tile, "GradeName", 27, 19, 2, 2);
+                Caption(name, Grades[grade], 15, SealColors[grade], TextAnchor.MiddleCenter, true);
                 seals[i] = RoleFolio.Image(tile, "ActiveSeal", SealColors[grade]);
                 Place(seals[i].rectTransform, .18f, .035f, .82f, .085f);
             }

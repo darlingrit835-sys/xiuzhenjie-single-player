@@ -5,12 +5,21 @@ namespace XiuZhenJie
 {
 	internal static class InkMainHud
 	{
+		private const float CurrencyWidth = 128f;
+		private const float CurrencyRight = 6f;
+
 		internal static void Apply(MainTitlePanel panel)
 		{
 			SetBarSurface(panel.transform.Find("TopBg")?.GetComponent<Image>());
 			StyleText(panel.Name_text, InkInterfaceArt.Ink, 17);
 			StyleText(panel.Level_text, InkInterfaceArt.SoftInk, 12);
 			StyleText(panel.TiLi_Text, InkInterfaceArt.SoftInk, 12);
+			// Use the space between the portrait and the wallet at every canvas width.
+			float left = panel.Name_text.rectTransform.offsetMin.x;
+			float right = CurrencyRight + CurrencyWidth + 3f;
+			RoleFolio.Band(panel.Name_text.rectTransform, left, right, 36, 21);
+			RoleFolio.Band(panel.Level_text.rectTransform, left, right, 57, 17);
+			RoleFolio.Band(panel.TiLi_Text.rectTransform, left, right, 74, 17);
 			StyleCurrency(panel.DuiHuanLingShi_btn, panel.LingShi_text, "LinShi_text", "SilverIngot", false);
 			StyleCurrency(panel.DuiHuanLingYu_btn, panel.LingYu_text, "XianYu_text", "JadePendant", true);
 			RectTransform dot = panel.AddRedPointImg.rectTransform;
@@ -46,8 +55,8 @@ namespace XiuZhenJie
 			var row = (RectTransform)button.transform;
 			row.anchorMin = row.anchorMax = Vector2.one;
 			row.pivot = new Vector2(1f, .5f);
-			row.anchoredPosition = new Vector2(-6f, jade ? -78f : -50f);
-			row.sizeDelta = new Vector2(128f, 26f);
+			row.anchoredPosition = new Vector2(-CurrencyRight, jade ? -78f : -50f);
+			row.sizeDelta = new Vector2(CurrencyWidth, 26f);
 			var paper = button.GetComponent<Image>();
 			InkInterfaceArt.Set(paper, "BrushPlaque", false);
 			paper.color = jade ? new Color32(216, 235, 216, 255) : new Color32(251, 235, 204, 255);

@@ -45,7 +45,9 @@ namespace XiuZhenJie
 			mount.sprite = InkInterfaceArt.Get("InkLandscapePaper");
 			RoleFolio.Fill(mount.rectTransform);
 
-			var painting = RoleFolio.Image(root, "洞府山水图", Color.white);
+			var mapArea = RoleFolio.Box(root, "山水图画心");
+			RoleFolio.Fill(mapArea, 0, 0, 43, 38);
+			var painting = RoleFolio.Image(mapArea, "洞府山水图", Color.white);
 			painting.sprite = InkCultivationInterface.Get("ResidenceAtlas");
 			var fit = painting.gameObject.AddComponent<AspectRatioFitter>();
 			fit.aspectMode = AspectRatioFitter.AspectMode.FitInParent;
@@ -75,9 +77,9 @@ namespace XiuZhenJie
 			Area(footer.rectTransform, 0, 0, 1, 0, 0, 0, 0, 38);
 			Rule(footer.transform, 0, 1, 1, 1, 0, -1, 0, 0);
 			grade = Label(footer.transform, "", 16, Gold, TextAnchor.MiddleLeft);
-			Area(grade.rectTransform, 0, 0, .34f, 1, 13, 0, 0, 0);
+			Area(grade.rectTransform, 0, 0, .34f, 1, 13, 0, -3, 0);
 			effects = Label(footer.transform, "", 13, Jade, TextAnchor.MiddleRight);
-			Area(effects.rectTransform, .33f, 0, 1, 1, 0, 0, -12, 0);
+			Area(effects.rectTransform, .34f, 0, 1, 1, 3, 0, -12, 0);
 			retry = TopButton(footer.transform, "重试", 1, -6, 53);
 			retry.onClick.AddListener(() => owner.OnShow());
 
@@ -130,7 +132,7 @@ namespace XiuZhenJie
 			Vector2 point = Landmarks[index];
 			float y = 1 - point.y;
 			var touch = RoleFolio.Image(map, name, Color.clear, true);
-			Area(touch.rectTransform, point.x - .155f, y - .098f, point.x + .155f, y + .063f);
+			Area(touch.rectTransform, point.x - .142f, y - .098f, point.x + .142f, y + .063f);
 			var plaque = RoleFolio.Image(touch.transform, "题签", Color.white);
 			Area(plaque.rectTransform, .04f, 0, .96f, .32f);
 			plaque.sprite = InkInterfaceArt.Get("InkPlaque");
@@ -156,7 +158,7 @@ namespace XiuZhenJie
 			Area(page.rectTransform, .06f, .17f, .94f, .77f);
 			Rule(page.transform, 0, 1, 1, 1, 0, -2, 0, 0);
 			var title = Label(page.transform, "百工坊", 25, Gold, TextAnchor.MiddleLeft);
-			Area(title.rectTransform, .07f, .78f, .62f, .97f);
+			Area(title.rectTransform, 0, .78f, 1, .97f, 12, 0, -136, 0);
 			TopButton(page.transform, "专职内室", 1, -55, 76, .875f).onClick.AddListener(() => careers.Open());
 			TopButton(page.transform, "收起", 1, -5, 46, .875f).onClick.AddListener(() => veil.gameObject.SetActive(false));
 			for (int i = 0; i < CraftTypes.Length; i++)
@@ -170,9 +172,9 @@ namespace XiuZhenJie
 				icon.preserveAspect = true;
 				Area(icon.rectTransform, .02f, .12f, .21f, .88f);
 				var name = Label(row.transform, CraftNames[i], 19, Jade);
-				Area(name.rectTransform, .24f, .42f, .82f, .95f);
+				Area(name.rectTransform, .24f, .48f, .79f, .95f);
 				craftCaptions[i] = Label(row.transform, CraftDetails[i], 13, Mist);
-				Area(craftCaptions[i].rectTransform, .24f, .06f, .84f, .46f);
+				Area(craftCaptions[i].rectTransform, .24f, .06f, .79f, .46f);
 				var enter = Label(row.transform, "前往", 13, Gold, TextAnchor.MiddleRight);
 				Area(enter.rectTransform, .81f, .10f, .96f, .90f);
 				Hit(row.gameObject, row).onClick.AddListener(() =>

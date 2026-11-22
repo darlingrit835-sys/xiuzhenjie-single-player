@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using Google.Protobuf;
+using UnityEngine;
 using UnityEngine.Events;
 using UnityEngine.UI;
 
@@ -35,6 +36,7 @@ namespace XiuZhenJie
 			base.Awake(paralist);
 			Panel = base.GameObject.GetComponent<GengHuanFzZhenDengJiePanel>();
 			InkCultivationPages.PaperDialog(Panel.transform, "GengHuanFaZhenDengJieLevelBg", null, null);
+			LayoutGradeChoices();
 			AddButtonClickListener(Panel.CloseBtn, () =>
 			{
 				Singleton<UIManager>.Instance.CloseWnd("GengHuanFaZhenDengJieWnd.prefab");
@@ -46,6 +48,38 @@ namespace XiuZhenJie
 			AddButtonClickListener(Panel.XuanJieBtn, XuanJieClick);
 			AddButtonClickListener(Panel.DiJieBtn, DiJieClick);
 			AddButtonClickListener(Panel.TianJieBtn, TianJieClick);
+		}
+
+		private void LayoutGradeChoices()
+		{
+			InkInterfaceArt.Set(Panel.DangQianXuanZeImg, "IvoryPlaque", false);
+			RoleFolio.Style(Panel.DangQianXuanZeText, 15, InkInterfaceArt.Ink, TextAnchor.MiddleCenter, true, 12);
+			var buttons = new[] { Panel.HuangJieBtn, Panel.XuanJieBtn, Panel.DiJieBtn, Panel.TianJieBtn };
+			var grid = buttons[0].transform.parent.GetComponent<GridLayoutGroup>();
+			grid.cellSize = new Vector2(grid.cellSize.x, 31);
+			grid.spacing = new Vector2(grid.spacing.x, 5);
+			for (int i = 0; i < buttons.Length; i++)
+			{
+				var tile = buttons[i].transform;
+				var locked = tile.Find("Gray");
+				InkInterfaceArt.Set(tile.Find("White").GetComponent<Image>(), "IvoryPlaque", false);
+				var lockedFace = locked.GetComponent<Image>();
+				InkInterfaceArt.Set(lockedFace, "IvoryPlaque", false);
+				lockedFace.color = new Color32(217, 220, 208, 255);
+				locked.Find("Text").gameObject.SetActive(false);
+				var lockIcon = locked.Find("Lock").GetComponent<Image>();
+				RoleFolio.Span(lockIcon.rectTransform, .80f, .96f, 1, 1);
+				lockIcon.preserveAspect = true;
+				var seal = RoleFolio.Image(tile, "FormationSeal", Color.white);
+				seal.sprite = InkCultivationInterface.Get("CaveGrade" + (i + 1));
+				RoleFolio.Span(seal.rectTransform, .03f, .35f, 1, 1);
+				seal.preserveAspect = true;
+				var caption = tile.Find("White/Text").GetComponent<Text>();
+				caption.transform.SetParent(tile, false);
+				caption.name = "GradeName";
+				RoleFolio.Span(caption.rectTransform, .37f, .78f);
+				RoleFolio.Style(caption, 13, InkInterfaceArt.Ink, TextAnchor.MiddleCenter, false, 11);
+			}
 		}
 
 		public override void OnShow(params object[] paralist)
@@ -80,54 +114,12 @@ namespace XiuZhenJie
 
 		private void Init()
 		{
-			m_CurrentLevel = m_CurrentModel.level;
-			switch (m_CurrentLevel)
-			{
-			case 1:
-				UnLockedHuangJie();
-				break;
-			case 2:
-				UnLockedHuangJie();
-				UnLockedXuanJie();
-				break;
-			case 3:
-				UnLockedHuangJie();
-				UnLockedXuanJie();
-				UnLockedDiJie();
-				break;
-			case 4:
-				UnLockedHuangJie();
-				UnLockedXuanJie();
-				UnLockedDiJie();
-				UnLockedTianJie();
-				break;
-			case 0:
-				break;
-			}
-		}
-
-		private void UnLockedHuangJie()
-		{
-			Panel.LockHuang.gameObject.SetActive(value: false);
-			Panel.DangQianXuanZeText.text = "黄阶";
-		}
-
-		private void UnLockedXuanJie()
-		{
-			Panel.LockXuan.gameObject.SetActive(value: false);
-			Panel.DangQianXuanZeText.text = "玄阶";
-		}
-
-		private void UnLockedDiJie()
-		{
-			Panel.LockDi.gameObject.SetActive(value: false);
-			Panel.DangQianXuanZeText.text = "地阶";
-		}
-
-		private void UnLockedTianJie()
-		{
-			Panel.LockTian.gameObject.SetActive(value: false);
-			Panel.DangQianXuanZeText.text = "天阶";
+			m_CurrentLevel = Mathf.Clamp(m_CurrentModel.level, 0, 4);
+			Panel.LockHuang.gameObject.SetActive(m_CurrentLevel < 1);
+			Panel.LockXuan.gameObject.SetActive(m_CurrentLevel < 2);
+			Panel.LockDi.gameObject.SetActive(m_CurrentLevel < 3);
+			Panel.LockTian.gameObject.SetActive(m_CurrentLevel < 4);
+			Panel.DangQianXuanZeText.text = m_CurrentLevel == 0 ? "无" : CaveGradeArt.Grades[m_CurrentLevel];
 		}
 
 		private void BuyClick(string levelId, Button btn, long price)

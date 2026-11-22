@@ -163,6 +163,42 @@ namespace XiuZhenJie
 			return sprite;
 		}
 
+		internal static void CenterSingleLineInput(InputField field)
+		{
+			if (field.lineType != InputField.LineType.SingleLine)
+				return;
+			CenterInputLabel(field.textComponent);
+			CenterInputLabel(field.placeholder as Text);
+		}
+
+		private static void CenterInputLabel(Text label)
+		{
+			if (label == null) return;
+			switch (label.alignment)
+			{
+				case TextAnchor.UpperLeft:
+				case TextAnchor.LowerLeft:
+					label.alignment = TextAnchor.MiddleLeft;
+					break;
+				case TextAnchor.UpperCenter:
+				case TextAnchor.LowerCenter:
+					label.alignment = TextAnchor.MiddleCenter;
+					break;
+				case TextAnchor.UpperRight:
+				case TextAnchor.LowerRight:
+					label.alignment = TextAnchor.MiddleRight;
+					break;
+				default:
+					return;
+			}
+
+			// DefaultControls reserves 13 vertical units, too little space for some CJK fonts.
+			// Keep the authored center and horizontal padding while restoring the full line height.
+			var rect = label.rectTransform;
+			if (rect.anchorMin.y == 0f && rect.anchorMax.y == 1f && rect.sizeDelta.y < 0f)
+				rect.sizeDelta = new Vector2(rect.sizeDelta.x, 0f);
+		}
+
 		// The legacy UI prefabs are loaded from Android bundles even in Play Mode.
 		internal static void Apply(GameObject root, bool forge = false, string windowName = null, bool isListItem = false)
 		{
@@ -193,6 +229,7 @@ namespace XiuZhenJie
 			}
 			foreach (InputField field in fields)
 			{
+				CenterSingleLineInput(field);
 				field.selectionColor = new Color32(102, 163, 136, 115);
 			}
 			foreach (Image image in images)

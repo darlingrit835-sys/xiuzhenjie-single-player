@@ -38,10 +38,14 @@ namespace XiuZhenJie
 			base.Awake(paralist);
 			Panel = base.GameObject.GetComponent<DongFuPanel>();
 			InkCultivationInterface.StylePractice(Panel);
-			CultivationRouteSheet.Attach(this);
+			var toolbar = RoleFolio.Box(Panel.transform, "PracticeToolbar");
+			RoleFolio.Band(toolbar, 7, 7, 46, 30);
+			var actions = RoleFolio.Box(toolbar, "Actions");
+			RoleFolio.Fill(actions);
+			CultivationRouteSheet.Attach(this, actions);
 			m_CaveRoleId = DongFuResidenceState.CurrentRoleId;
 			DongFuResidenceState.LevelChanged += OnCaveGradeChanged;
-			InkCaveThemeSelector.Attach(Panel, m_CaveRoleId, theme =>
+			InkCaveThemeSelector.Attach(Panel, actions, m_CaveRoleId, theme =>
 			{
 				DongFuSceneManager scene = MonoSingleton<DongFuSceneManager>.Instance;
 				if (scene != null)
@@ -57,7 +61,7 @@ namespace XiuZhenJie
 			AddToggleClickListener(Panel.DuanTiBtn, DuanTiBtnClick);
 			AddToggleClickListener(Panel.NaQiBtn, NaQiBtnClick);
 			AddButtonClickListener(Panel.BiGuanTuPoBtn, BiGuanToPoBtnClick);
-			InkThunderTrial.AttachEntry(Panel, () =>
+			InkThunderTrial.AttachEntry(Panel, actions, () =>
 			{
 				if (!m_BreakRequestPending && !m_IsTuPoing)
 					InkThunderTrial.Open(Panel, null);

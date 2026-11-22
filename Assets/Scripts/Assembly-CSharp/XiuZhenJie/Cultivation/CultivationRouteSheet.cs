@@ -24,11 +24,11 @@ namespace XiuZhenJie
         private bool ready, sending;
         private EnterExerciseRoomResp_1005008 preview;
 
-        internal static void Attach(DongFuWnd room)
+        internal static void Attach(DongFuWnd room, RectTransform actions)
         {
             DongFuPanel panel = room.Panel;
-            var entry = RoleFolio.Image(panel.transform, "CultivationRouteEntry", Color.white, true);
-            RoleFolio.Fixed(entry.rectTransform, .5f, 0, 34, 86, 29);
+            var entry = RoleFolio.Image(actions, "CultivationRouteEntry", Color.white, true);
+            RoleFolio.Span(entry.rectTransform, .38f, .69f, 2, 2);
             InkInterfaceArt.Set(entry, "IvoryPlaque", false);
             var label = RoleFolio.Label(entry.transform, panel.DongFuNameText.font, "周天推演", 14, RoleFolio.Ink, TextAnchor.MiddleCenter);
             RoleFolio.Fill(label.rectTransform);

@@ -169,6 +169,7 @@ namespace XiuZhenJie
             var hint = (Text)input.placeholder;
             hint.font = font; hint.fontSize = 14; hint.fontStyle = FontStyle.Normal;
             hint.text = "搜索装备名称"; hint.color = Muted;
+            InkInterfaceArt.CenterSingleLineInput(input);
             input.onValueChanged.AddListener(value => { query = value.Trim(); DrawRows(); });
             for (int i = 0; i < Facets.Length; i++)
             {

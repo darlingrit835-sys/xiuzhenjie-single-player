@@ -72,7 +72,7 @@ namespace XiuZhenJie
 			hint.fontStyle = FontStyle.Normal;
 			hint.color = InkInterfaceArt.SoftInk;
 			search.textComponent.color = InkInterfaceArt.Ink;
-			foreach (var text in input.GetComponentsInChildren<Text>())
+			foreach (var text in input.GetComponentsInChildren<Text>(true))
 			{
 				text.gameObject.layer = input.layer;
 				text.font = Font;
@@ -80,6 +80,7 @@ namespace XiuZhenJie
 				text.raycastTarget = false;
 				InkDialogArt.Inset(text.rectTransform, 9, 8, 0, 0);
 			}
+			InkInterfaceArt.CenterSingleLineInput(search);
 			search.onValueChanged.AddListener(_ => Redraw(true));
 			var manage = Control(panel.transform, "RingManageTabs", "分类栏", OpenCategoryOptions);
 			Place((RectTransform)manage.transform, 1, 1, -146, -90, 70, 32);

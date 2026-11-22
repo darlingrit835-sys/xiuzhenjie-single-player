@@ -153,17 +153,24 @@ namespace XiuZhenJie
 			{
 				return;
 			}
-			Transform title = button.transform.name == "Title" ? button.transform : button.transform.Find("Title");
-			Transform card = title == button.transform ? button.transform.parent : button.transform;
+			var title = (RectTransform)button.transform;
+			var card = title.parent;
 			InkInterfaceArt.Set(card.GetComponent<Image>(), "LightPaper", false);
-			InkInterfaceArt.Set(title?.GetComponent<Image>(), "IvoryPlaque", false);
-			Text name = title?.Find("Text")?.GetComponent<Text>();
-			if (title != null && AddIcon(title, Get(icon), new Vector2(0.06f, 0.16f), new Vector2(0.27f, 0.84f)))
-			{
-				MoveLabelRight(name, 15f);
-				UIManager.FitTextToRect(name);
-			}
-			SetTextColor(name, InkInterfaceArt.Ink);
+			InkInterfaceArt.Set(button.image, "IvoryPlaque", false);
+			RoleFolio.Fill(title);
+			AddIcon(title, Get(icon), new Vector2(.035f, .16f), new Vector2(.25f, .84f));
+			var name = title.Find("Text").GetComponent<Text>();
+			var duration = card.Find("Text").GetComponent<Text>();
+			name.rectTransform.anchorMin = new Vector2(.27f, .44f);
+			name.rectTransform.anchorMax = new Vector2(.98f, .98f);
+			duration.rectTransform.anchorMin = new Vector2(.27f, .02f);
+			duration.rectTransform.anchorMax = new Vector2(.98f, .45f);
+			name.rectTransform.offsetMin = name.rectTransform.offsetMax = Vector2.zero;
+			duration.rectTransform.offsetMin = duration.rectTransform.offsetMax = Vector2.zero;
+			RoleFolio.Style(name, 14, InkInterfaceArt.Ink, TextAnchor.MiddleCenter, false, 11);
+			RoleFolio.Style(duration, 11, InkInterfaceArt.SoftInk, TextAnchor.MiddleCenter, false, 9);
+			duration.supportRichText = true;
+			duration.text = "剩余 0 小时";
 		}
 
 		private static void StyleMeter(Image fill, Text title, Text value, Text fraction)

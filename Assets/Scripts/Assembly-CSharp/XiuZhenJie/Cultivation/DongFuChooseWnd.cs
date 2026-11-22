@@ -70,9 +70,9 @@ namespace XiuZhenJie
                 plates[i] = btn.image;
                 var ring = RoleFolio.Image(row, "GradeSeal", Color.white);
                 ring.sprite = InkCultivationInterface.Get("CaveGrade" + grade);
-                RoleFolio.Fixed(ring.rectTransform, 0, 4, 4, 52, 41);
+                RoleFolio.Fixed(ring.rectTransform, 0, 5, 2, 50, 24);
                 ring.preserveAspect = true;
-                var name = RoleFolio.Box(row, "GradeName"); RoleFolio.Fixed(name, 0, 5, 4, 50, 41);
+                var name = RoleFolio.Box(row, "GradeName"); RoleFolio.Fixed(name, 0, 5, 27, 50, 20);
                 Label(name, Grades[grade], 15, SealColors[grade], TextAnchor.MiddleCenter, true);
                 var facts = RoleFolio.Box(row, "GradeDetail"); RoleFolio.Fill(facts, 61, 61);
                 effectsText[i] = Label(facts, "", 15, Paper, TextAnchor.MiddleLeft);

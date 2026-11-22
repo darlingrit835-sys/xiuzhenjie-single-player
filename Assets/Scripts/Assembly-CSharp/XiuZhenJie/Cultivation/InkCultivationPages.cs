@@ -88,6 +88,21 @@ namespace XiuZhenJie
 		{
 			var root = panel.transform;
 			var role = Singleton<RoleManager>.Instance.Role_Entity;
+			var titleBar = (RectTransform)panel.DongFuNameText.transform.parent;
+			RoleFolio.Band(titleBar, 0, 0, 2, 39);
+			var back = (RectTransform)panel.LiKaiBtn.transform;
+			RoleFolio.Span((RectTransform)back.parent, 0, .22f, 2, 2);
+			RoleFolio.Fill(back);
+			Place((RectTransform)back.Find("Img"), .05f, .22f, .32f, .78f);
+			var backLabel = back.Find("Text").GetComponent<Text>();
+			Place(backLabel.rectTransform, .32f, .04f, .97f, .96f);
+			Fit(backLabel, 14, TextAnchor.MiddleCenter);
+			backLabel.color = InkDialogArt.Ivory;
+			RoleFolio.Span(panel.DongFuNameText.rectTransform, .22f, panel.ShengJiBtn.gameObject.activeSelf ? .68f : .78f, 2, 2);
+			Fit(panel.DongFuNameText, 20, TextAnchor.MiddleCenter);
+			RoleFolio.Span((RectTransform)panel.ShengJiBtn.transform, .68f, .87f, 2, 2);
+			Band((RectTransform)panel.WeiHao.transform, .87f, 1, -37, -6, true, 3);
+			panel.WeiHao.image.preserveAspect = true;
 			var identity = Art(root, "CultivatorIdentity", InkInterfaceArt.Get("InkLedgerPaper"), false);
 			Band(identity.rectTransform, 0, .53f, -132, -80, true, 9);
 			var portrait = Art(identity.transform, "Portrait", null);
@@ -133,6 +148,9 @@ namespace XiuZhenJie
 			panel.BottomBg.SetAsFirstSibling();
 			if (panel.BottomBg.TryGetComponent<Image>(out var oldBottom)) oldBottom.enabled = false;
 			Band(panel.FaZhenBg, 0, 1, 1, 40);
+			panel.FaZhenBg.GetComponent<GridLayoutGroup>().enabled = false;
+			RoleFolio.Span((RectTransform)panel.JuLingFaZhenXuanZeBtn.transform.parent, 0, .5f, 0, 2);
+			RoleFolio.Span((RectTransform)panel.KongLingFaZhenXuanZeBtn.transform.parent, .5f, 1, 2);
 			Band(panel.OneXiuLianProgressPanel, 0, 1, 165, 199);
 			Band((RectTransform)panel.DoubleXiuLianProgressRect.transform, 0, 1, 165, 199);
 			Place((RectTransform)panel.OneXiuLianProgress.transform.parent, .008f, .1f, .992f, .96f);
@@ -142,7 +160,8 @@ namespace XiuZhenJie
 			PracticeRow(panel.NaQiBtn, panel.NaQiGengHuanBtn, panel.NaQiGongFaName, panel.NaQiGongFaXiaoLv, panel.NaQiRunningImg, 126);
 			PracticeRow(panel.DuanTiBtn, panel.DuanTiGengHuanBtn, panel.DuanTiGongFaName, panel.DuanTiGongFaXiaoLv, panel.DuanTiRunningImg, 86);
 			PracticeRow(panel.LianShenBtn, panel.LianShenGengHuanBtn, panel.LianShenGongFaName, panel.LianShenGongFaXiaoLv, panel.LianShenRunningImg, 46);
-			Place(panel.YuanYinIconImg, .44f, .48f, .53f, .98f);
+			Place(panel.YuanYinIconImg, .465f, .20f, .52f, .80f);
+			Place(panel.NaQiGongFaName.rectTransform, .25f, .06f, .462f, .94f);
 		}
 
 		internal static void RefreshRolePortrait(Transform portrait)
