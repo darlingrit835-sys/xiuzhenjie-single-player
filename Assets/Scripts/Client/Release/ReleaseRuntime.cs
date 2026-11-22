@@ -160,60 +160,59 @@ namespace XiuZhenJie.Client.Release
                 yield return UseInstalled(cache, bundled.Index, value => ready = value);
 
             string source = selected == bundled ? "installed" : "cache";
-            if (cached != null || Directory.Exists(bundledDirectory))
+            view.Show("正在检查更新…", .08f);
+            SignedIndex remote = null;
+            yield return ReadIndex(endpoint.AbsoluteUri, new Uri(endpoint, "manifest.sig").AbsoluteUri,
+                channel, platform, value => remote = value, selected.Index.version);
+
+            bool updated = false;
+            if (remote != null)
             {
-                view.Show("正在检查更新…", .08f);
-                SignedIndex remote = null;
-                yield return ReadIndex(endpoint.AbsoluteUri, new Uri(endpoint, "manifest.sig").AbsoluteUri,
-                    channel, platform, value => remote = value, selected.Index.version);
-                if (remote != null)
-                {
-                    string remoteDirectory = VersionDirectory(cache, remote.Index);
-                    bool updated = false;
-                    yield return UseInstalled(cache, remote.Index, value => updated = value);
-                    if (updated)
-                        source = "cache";
-                    else
-                    {
-                        string activeDirectory = cached == null ? bundledDirectory : VersionDirectory(cache, cached.Index);
-                        yield return InstallIncremental(endpoint, channel, remote.Index, remoteDirectory,
-                            activeDirectory, bundledDirectory, value => updated = value);
-                        if (updated)
-                            source = "incremental";
-                    }
-                    if (updated)
-                    {
-                        ready = true;
-                        selected = remote;
-                        SaveActiveIndex(cache, selected);
-                    }
-                    else
-                    {
-                        view.Show("更新未完成，正在启动已安装版本…", .80f);
-                    }
-                }
+                yield return UseInstalled(cache, remote.Index, value => updated = value);
+                if (updated)
+                    source = "cache";
+            }
+
+            // On a clean install the signed seed provides both the delta source and the offline fallback.
+            bool reused = ready || updated;
+            Exception seedError = null;
+            if (!reused)
+            {
+                if (!PrepareDirectory(cache))
+                    yield break;
+                view.Show("正在准备安装包资源…", .10f);
+                Task seedInstall = Task.Run(() => ReleaseFiles.InstallFromPackage(streamingAssets, bundledDirectory, bundled.Index));
+                yield return new WaitUntil(() => seedInstall.IsCompleted);
+                ready = seedInstall.Status == TaskStatus.RanToCompletion;
+                seedError = seedInstall.Exception;
+            }
+
+            if (remote != null && !updated)
+            {
+                string activeDirectory = cached == null ? bundledDirectory : VersionDirectory(cache, cached.Index);
+                yield return InstallIncremental(endpoint, channel, remote.Index, VersionDirectory(cache, remote.Index),
+                    activeDirectory, bundledDirectory, value => updated = value);
+                if (updated)
+                    source = "incremental";
+                else if (ready)
+                    view.Show("更新未完成，正在启动已安装版本…", .80f);
+            }
+            if (updated)
+            {
+                ready = true;
+                selected = remote;
+                SaveActiveIndex(cache, selected);
+            }
+            if (!ready)
+            {
+                Fail("游戏资源校验或安装失败，请重试。", seedError);
+                yield break;
             }
 
             ReleaseIndex index = selected.Index;
             string directory = VersionDirectory(cache, index);
-            if (!ready)
-                yield return UseInstalled(cache, index, value => ready = value);
-            if (ready)
+            if (reused || updated)
                 Debug.Log($"XZJ_FULL_RELEASE_REUSED version={index.version}");
-            if (!ready)
-            {
-                if (!PrepareDirectory(cache))
-                    yield break;
-
-                view.Show("正在准备安装包资源…", .20f);
-                Task installed = Task.Run(() => ReleaseFiles.InstallFromPackage(streamingAssets, directory, index));
-                yield return new WaitUntil(() => installed.IsCompleted);
-                if (installed.Status != TaskStatus.RanToCompletion)
-                {
-                    Fail("游戏资源校验或安装失败，请重试。", installed.Exception);
-                    yield break;
-                }
-            }
 
 #if !UNITY_EDITOR
             view.Show("正在加载运行环境…", .85f);
